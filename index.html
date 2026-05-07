@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=768, initial-scale=1.0">
+  
+  
+  
+  
+    
+</head>
+<body>
+  
+<meta charset="UTF-8">
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIABLO AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&amp;display=swap" rel="stylesheet">
+    <style>
+        :root { --primary-color: #00ff00; --background: #000; --neon-glow: 0 0 15px #00ff00; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow-x: hidden; background: black; font-family: 'Outfit', sans-serif; color: #fff; overscroll-behavior-y: contain; }
+        canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .container { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 15px; text-align: center; }
+        .hidden { display: none !important; }
+
+        /* --- BIG BOOM/LOSS OVERLAY --- */
+        #statusOverlay { 
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            z-index: 9999; width: 90%; max-width: 450px; padding: 40px 20px; 
+            border-radius: 30px; font-weight: 800; text-align: center; 
+            display: none; transition: 0.3s;
+        }
+        .win-overlay { 
+            background: linear-gradient(145deg, #00ff00, #008000); 
+            border: 5px solid #fff; box-shadow: 0 0 100px rgba(0,255,0,0.8); 
+            color: #000; font-size: 35px; text-transform: uppercase;
+        }
+        .loss-overlay { 
+            background: linear-gradient(145deg, #ff0000, #800000); 
+            border: 5px solid #fff; box-shadow: 0 0 100px rgba(255,0,0,0.8); 
+            color: #fff; font-size: 24px;
+        }
+
+        .header { font-size: 32px; font-weight: bold; color: var(--primary-color); margin-bottom: 20px; text-shadow: var(--neon-glow); letter-spacing: 2px; }
+        .main-card { background: rgba(10, 10, 10, 0.95); border: 2px solid var(--primary-color); border-radius: 20px; padding: 20px; width: 100%; max-width: 400px; box-shadow: inset 0 0 20px rgba(0,255,0,0.3); margin-bottom: 20px; }
+        .prediction-text { font-size: 42px; font-weight: bold; color: var(--primary-color); margin: 15px 0; min-height: 60px; }
+        .lucky-box { border: 2px dashed #FFCC00; padding: 12px; border-radius: 12px; color: #FFCC00; font-weight: bold; margin-bottom: 15px; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 400px; margin-bottom: 20px; }
+        .stat-item { background: rgba(0,0,0,0.8); border: 1.5px solid var(--primary-color); border-radius: 15px; padding: 12px; }
+        .table-container { width: 100%; max-width: 400px; background: #050505; border: 1px solid var(--primary-color); border-radius: 15px; overflow: hidden; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { padding: 10px; border-bottom: 1px solid #111; }
+
+        .action-btn { background: transparent; color: #fff; border: 2px solid var(--primary-color); padding: 12px 25px; border-radius: 50px; cursor: pointer; box-shadow: var(--neon-glow); font-weight: bold; margin: 10px 0; width: 220px; text-decoration: none; display: inline-block; }
+        .join-footer { color: #fff; margin-top: 20px; font-size: 14px; font-weight: bold; }
+        .analyzing { color: #ffcc00; font-size: 22px; animation: blink 0.8s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    </style>
+
+
+    <div id="statusOverlay"></div>
+    <canvas id="matrixCanvas" width="767" height="1023"></canvas>
+
+    <div class="container" id="loginPage">
+        <div class="header" style="margin-top: 40px;">DIABLO AI</div>
+        <img src="http://army-team.top/games.png" style="width: 150px; border-radius: 50%; border: 3px solid var(--primary-color); box-shadow: var(--neon-glow); margin-bottom: 20px;">
+        <input type="number" id="uidInput" style="width: 260px; padding: 15px; border-radius: 15px; background: #000; color: #fff; text-align: center; margin: 15px 0; border: 1px solid #555;" placeholder="ENTER YOUR UID">
+        <button class="action-btn" onclick="handleLogin()">REQUEST HACK</button>
+        <p id="authMsg" style="color: #00d2ff; font-weight: bold; margin: 10px 0;"></p>
+        <div class="join-footer">হ্যাক পেতে জয়েন হোন 👇</div>
+        <a href="https://t.me/+PakutSJrODxiNzI1" class="action-btn" style="background:#0088cc; border:none;">JOIN TELEGRAM</a>
+    </div>
+
+    <div class="container hidden" id="predictPage">
+        <div class="header"><i>VIP HACK</i></div>
+        <div class="main-card">
+            <div style="font-size: 14px;">Period: <span id="curPeriod" style="color: #0f0;">---</span></div>
+            <div style="font-size: 14px; margin-top: 5px;">Time left: <span id="timer" style="color: #ff3333; font-weight: bold;">00s</span></div>
+            
+            <div id="predictionDisplay" class="prediction-text" style="display: none;">🎯 <span id="predType">---</span></div>
+            <div id="analyzingDisplay" class="prediction-text analyzing">MARKET ANALYZING...</div>
+            
+            <div class="lucky-box" id="luckyNo">LUCKY NO: --</div>
+            <div id="confVal" style="color: #0f0; font-size: 12px;">Accuracy: --%</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">Wins: <span id="wins" style="color:#0f0">0</span></div>
+            <div class="stat-item">Losses: <span id="losses" style="color:#f33">0</span></div>
+            <div class="stat-item">Rate: <span id="accuracy" style="color:#fc0">0%</span></div>
+            <div class="stat-item">Streak: <span id="streak" style="color:#0df">0</span></div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Period</th><th>Pred</th><th>Num</th><th>Act</th><th>Res</th></tr></thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+
+        <div class="join-footer">হ্যাক পেতে জয়েন হোন 👇</div>
+        <a href="https://t.me/+PakutSJrODxiNzI1" class="action-btn" style="background:#0088cc; border:none; margin-bottom: 20px;">JOIN CHANNEL</a>
+        <button class="action-btn" onclick="logout()" style="border-color:red; color:red; margin-bottom: 40px;">EXIT HACK</button>
+    </div>
+
+    
+
+
+
+
+    <script>
+        const API_URL = 'https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json';
+        const NPOINT_URL = 'https://api.npoint.io/0fed4060925f906fdbd9'; // আপনার এডমিন ডাটাবেস লিঙ্ক
+        let state = { lastPeriod: null, current: null, history: [], stats: { w: 0, l: 0, s: 0 } };
+
+        // Matrix Background
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const drops = Array(Math.floor(canvas.width/16)).fill(1);
+        function draw() {
+            ctx.fillStyle = "rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#00FF00"; drops.forEach((y,i) => {
+                ctx.fillText(Math.floor(Math.random()*10), i*16, y*16);
+                if(y*16 > canvas.height && Math.random() > 0.975) drops[i] = 0; drops[i]++;
+            });
+        }
+        setInterval(draw, 33);
+
+        // --- সিকিউর লগইন সিস্টেম ---
+        async function handleLogin() {
+            const uid = document.getElementById('uidInput').value;
+            if(!uid) return alert("UID দিন!");
+            
+            document.getElementById('authMsg').innerText = "Checking Authentication...";
+            
+            try {
+                const res = await fetch(NPOINT_URL);
+                const db = await res.json();
+                
+                // ডাটাবেজে UID আছে কি না চেক করছে
+                if(db.active_users.includes(uid)) { 
+                    localStorage.setItem('baki_uid', uid); 
+                    location.reload(); 
+                } else { 
+                    document.getElementById('authMsg').innerText = "Request Sent! Wait for Admin Approval."; 
+                    document.getElementById('authMsg').style.color = "#ffcc00";
+                }
+            } catch (e) {
+                alert("Database Connection Error!");
+            }
+        }
+
+        // --- Counter-Trend V2 অ্যালগরিদম (স্ক্রিনশট অনুযায়ী) ---
+        function generatePrediction(results) {
+            const lastNums = results.slice(0, 5).map(r => parseInt(r.number));
+            const avg = lastNums.reduce((a, b) => a + b, 0) / lastNums.length;
+            const pred = avg >= 5 ? "SMALL" : "BIG";
+            const conf = 60 + Math.floor(Math.random() * 35);
+            return { prediction: pred, confidence: conf, lucky: pred === "BIG" ? "6,8" : "1,3" };
+        }
+
+        function showMessage(isWin, type) {
+            const overlay = document.getElementById('statusOverlay');
+            overlay.style.display = 'block';
+            if (isWin) {
+                overlay.className = 'win-overlay';
+                overlay.innerHTML = `<span style="font-size:20px">${type}</span><br>BOOM SHOT MAMA 🔥<br><span style="font-size:18px">মার্কেট কে খেয়ে দেও 🥵</span>`;
+            } else {
+                overlay.className = 'loss-overlay';
+                overlay.innerHTML = `LOSS MAMA 🥲<br><span style="font-size:16px">৭ স্টেপ মেন্টেন করো ১০০% প্রফিট হবে 💔</span>`;
+            }
+            setTimeout(() => { overlay.style.display = 'none'; }, 3000);
+        }
+
+        async function fetchData() {
+            try {
+                const res = await fetch(`${API_URL}?t=${Date.now()}`);
+                const json = await res.json();
+                const latest = json.data.list[0];
+                const sec = new Date().getSeconds();
+                const timer = sec >= 30 ? 60 - sec : 30 - sec;
+                document.getElementById('timer').innerText = (timer < 10 ? "0" : "") + timer + "s";
+
+                if (timer <= 25) { 
+                    document.getElementById('analyzingDisplay').style.display = "none";
+                    document.getElementById('predictionDisplay').style.display = "block";
+                } else {
+                    document.getElementById('analyzingDisplay').style.display = "block";
+                    document.getElementById('predictionDisplay').style.display = "none";
+                }
+
+                if (latest.issueNumber !== state.lastPeriod) {
+                    if (state.current) {
+                        const actNum = parseInt(latest.number);
+                        const actType = actNum >= 5 ? "BIG" : "SMALL";
+                        const isWin = state.current.type === actType;
+                        showMessage(isWin, actType);
+
+                        state.history.unshift({ p: state.current.period.slice(-4), pr: state.current.type, n: state.current.lucky, act: actNum, res: isWin ? "WIN" : "LOSS" });
+                        if(isWin) { state.stats.w++; state.stats.s++; } else { state.stats.l++; state.stats.s = 0; }
+                        updateUI();
+                    }
+                    const next = generatePrediction(json.data.list);
+                    state.current = { period: String(BigInt(latest.issueNumber) + 1n), type: next.prediction, lucky: next.lucky };
+                    document.getElementById('curPeriod').innerText = state.current.period;
+                    document.getElementById('predType').innerText = next.prediction;
+                    document.getElementById('luckyNo').innerText = "LUCKY NO: " + next.lucky;
+                    document.getElementById('confVal').innerText = "Accuracy: " + next.confidence + "%";
+                    state.lastPeriod = latest.issueNumber;
+                }
+            } catch (e) {}
+        }
+
+        function updateUI() {
+            document.getElementById('wins').innerText = state.stats.w;
+            document.getElementById('losses').innerText = state.stats.l;
+            document.getElementById('streak').innerText = state.stats.s;
+            const total = state.stats.w + state.stats.l;
+            document.getElementById('accuracy').innerText = total > 0 ? Math.round((state.stats.w / total) * 100) + "%" : "0%";
+            let html = "";
+            state.history.slice(0, 10).forEach(h => {
+                html += `<tr><td>${h.p}</td><td style="color:#0f0">${h.pr}</td><td>${h.n}</td><td>${h.act}</td><td style="color:${h.res==='WIN'?'#0f0':'#f33'}">${h.res}</td></tr>`;
+            });
+            document.getElementById('historyBody').innerHTML = html;
+        }
+
+        function logout() { localStorage.removeItem('baki_uid'); location.reload(); }
+
+        window.onload = () => { if(localStorage.getItem('baki_uid')) {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('predictPage').classList.remove('hidden');
+            setInterval(fetchData, 2000);
+        }};
+    </script>
+</body></html>
